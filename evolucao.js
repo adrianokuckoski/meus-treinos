@@ -44,10 +44,20 @@ function mudanca(pontos, unidade) {
   return `${quanto} em ${plural(pontos.length, "treino", "treinos")}`;
 }
 
-function resumoCartao(pontos, metrica, unidade) {
-  if (metrica !== "Força" || pontos.length < 2 || !pontos[0].y) return mudanca(pontos, unidade);
-  const p = Math.round((pontos.at(-1).y / pontos[0].y - 1) * 100);
-  return `${p === 0 ? "mesma força" : `${p > 0 ? "+" : "−"}${Math.abs(p)}% de força`} em ${plural(pontos.length, "treino", "treinos")}`;
+const porcento = (n) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${numero(Math.abs(n))}%`;
+
+// Variação em relação à primeira execução (a primeira com valor acima de zero)
+function relativizar(pontos) {
+  const inicio = pontos.findIndex((p) => p.y > 0);
+  if (inicio < 0) return [];
+  const base = pontos[inicio].y;
+  return pontos.slice(inicio).map((p) => ({ ...p, y: arredondar((p.y / base - 1) * 100), valor: p.y }));
+}
+
+function resumoCartao(pontos) {
+  const relativos = relativizar(pontos);
+  if (relativos.length < 2) return plural(pontos.length, "treino", "treinos");
+  return `${porcento(Math.round(relativos.at(-1).y))} desde o 1º treino`;
 }
 
 let grupoFiltro = "";
@@ -71,11 +81,11 @@ export function desenharEvolucao(treinos, grupoDe) {
     return b;
   }));
   const bloco = (titulo, lista) => (lista.length ? [criar("h2", { textContent: titulo }), criar("div", { className: "lista" }, ...lista.map((ex) => {
-    const { pontos, unidade, metrica, registros } = evolucao(ex.nome);
+    const { pontos, registros } = evolucao(ex.nome);
     return criar("a", { className: "cartao com-grafico", href: `#/evolucao/${encodeURIComponent(ex.nome)}` },
       criar("div", {}, criar("strong", { textContent: ex.nome }),
         criar("b", { textContent: textoSerie(melhorSerie(registros.at(-1).series)) }),
-        criar("span", { textContent: resumoCartao(pontos, metrica, unidade) })),
+        criar("span", { textContent: resumoCartao(pontos) })),
       miniGrafico(pontos));
   }))] : []);
   const visiveis = todos.filter((x) => !grupoFiltro || x.grupo === grupoFiltro);
@@ -87,13 +97,16 @@ export function desenharEvolucao(treinos, grupoDe) {
 const periodos = { "3 meses": 3, "1 ano": 12, "Tudo": 0 };
 let periodo = "Tudo";
 let escolhida = "Força";
+let emPorcento = localStorage.getItem("evolucaoEmPorcento") !== "nao";
 
 export function desenharEvolucaoDe(nome) {
   const { pontos, registros, unidade, metricas, metrica, explica } = evolucao(nome, escolhida);
   if (!pontos.length) return false;
   const inicio = new Date();
   inicio.setMonth(inicio.getMonth() - periodos[periodo]);
-  const visiveis = periodos[periodo] ? pontos.filter((p) => p.x >= inicio) : pontos;
+  // O zero é sempre o primeiro treino de todos, mesmo ao olhar só os últimos meses
+  const base = emPorcento ? relativizar(pontos).map((p) => ({ ...p, nota: `${numero(p.valor)} ${unidade} · ${p.nota}` })) : pontos;
+  const visiveis = periodos[periodo] ? base.filter((p) => p.x >= inicio) : base;
 
   $("evolucao-nome").textContent = nome;
   $("evolucao-resumo").textContent = `Recorde: ${numero(Math.max(...pontos.map((p) => p.y)))} ${unidade} · ${mudanca(pontos, unidade)}`;
@@ -107,10 +120,20 @@ export function desenharEvolucaoDe(nome) {
     b.setAttribute("aria-pressed", p === periodo);
     return b;
   }));
+  $("evolucao-escala").replaceChildren(...[["%", true], [unidade, false]].map(([rotulo, relativo]) => {
+    const b = criar("button", { textContent: rotulo, onclick: () => {
+      emPorcento = relativo;
+      localStorage.setItem("evolucaoEmPorcento", relativo ? "sim" : "nao");
+      desenharEvolucaoDe(nome);
+    } });
+    b.setAttribute("aria-pressed", relativo === emPorcento);
+    b.setAttribute("aria-label", relativo ? "Em porcentagem desde o primeiro treino" : `Em ${unidade}`);
+    return b;
+  }));
   $("evolucao-grafico").replaceChildren(visiveis.length
-    ? grafico(visiveis, unidade, `${metrica} por treino em ${nome}`)
+    ? grafico(visiveis, unidade, `${metrica} por treino em ${nome}`, emPorcento ? porcento : undefined)
     : criar("p", { textContent: "Nenhum treino neste período." }));
-  $("evolucao-legenda").textContent = `${explica} Toque no gráfico para ver outra data.`;
+  $("evolucao-legenda").textContent = `${emPorcento ? "0% é o seu primeiro treino deste exercício. " : ""}${explica} Toque no gráfico para ver outra data.`;
   $("evolucao-registros").replaceChildren(...registros.toReversed().map((r) =>
     criar("p", {}, criar("strong", { textContent: new Date(r.data).toLocaleDateString("pt-BR") }), ` ${r.series.map((s) => `${s.reps}×${numero(s.carga)}`).join(" · ")}`)));
   mostrar("tela-evolucao-exercicio");

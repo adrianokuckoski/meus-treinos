@@ -40,8 +40,10 @@ function marcas(min, max) {
 
 const data = (ms, opcoes) => new Date(ms).toLocaleDateString("pt-BR", opcoes);
 
-export function grafico(pontos, unidade, descricao) {
-  const L = 340, A = 200, ys = pontos.map((p) => p.y), eixo = marcas(Math.min(...ys), Math.max(...ys));
+// formatoRelativo: usado quando os valores são variações; o zero fica sempre visível
+export function grafico(pontos, unidade, descricao, formatoRelativo) {
+  const rotulo = formatoRelativo ?? numero, completo = formatoRelativo ?? ((v) => `${numero(v)} ${unidade}`);
+  const L = 340, A = 200, ys = [...pontos.map((p) => p.y), ...(formatoRelativo ? [0] : [])], eixo = marcas(Math.min(...ys), Math.max(...ys));
   const caixa = { esq: 44, dir: L - 12, topo: 12, base: A - 28, min: eixo[0], max: eixo.at(-1) };
   const e = escalas(pontos, caixa), primeiro = pontos[0], ultimo = pontos.at(-1);
   const leitura = criar("p", { className: "leitura" });
@@ -54,8 +56,8 @@ export function grafico(pontos, unidade, descricao) {
   const texto = (x, y, ancora, t) => svg("text", { x, y, "text-anchor": ancora }, t);
   const desenho = svg("svg", { viewBox: `0 0 ${L} ${A}`, class: "grafico", role: "img", "aria-label": descricao },
     ...eixo.flatMap((v) => [
-      svg("line", { x1: caixa.esq, x2: caixa.dir, y1: e.y(v), y2: e.y(v), class: "grade" }),
-      texto(caixa.esq - 8, e.y(v) + 4, "end", numero(v))]),
+      svg("line", { x1: caixa.esq, x2: caixa.dir, y1: e.y(v), y2: e.y(v), class: formatoRelativo && v === 0 ? "grade zero" : "grade" }),
+      texto(caixa.esq - 8, e.y(v) + 4, "end", rotulo(v))]),
     ...(varios ? [texto(caixa.esq, A - 6, "start", data(primeiro.x, formato)), texto(caixa.dir, A - 6, "end", data(ultimo.x, formato))]
       : [texto(e.x(primeiro.x), A - 6, "middle", data(primeiro.x, formato))]),
     guia,
@@ -71,7 +73,7 @@ export function grafico(pontos, unidade, descricao) {
     guia.setAttribute("x2", x);
     foco.setAttribute("cx", x);
     foco.setAttribute("cy", e.y(p.y));
-    leitura.replaceChildren(criar("strong", { textContent: `${numero(p.y)} ${unidade}` }), ` em ${data(p.x)}`, ...(p.nota ? [criar("span", { textContent: p.nota })] : []));
+    leitura.replaceChildren(criar("strong", { textContent: completo(p.y) }), ` em ${data(p.x)}`, ...(p.nota ? [criar("span", { textContent: p.nota })] : []));
   }
   const apontar = (ev) => {
     const r = desenho.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * L;
