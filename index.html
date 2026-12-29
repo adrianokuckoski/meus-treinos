@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101413">
 <meta name="color-scheme" content="dark">
 <title>Meus Treinos</title>
@@ -25,16 +25,57 @@
   </section>
 
   <section id="tela-inicio" hidden>
-    <h1 id="saudacao"></h1>
-    <p id="conta"></p>
-    <p id="estado" class="estado" role="status"></p>
+    <h1>Meus treinos</h1>
+    <p id="estado" role="status"></p>
+    <div id="lista-treinos" class="lista"></div>
+    <p id="sem-treinos" hidden>Você ainda não tem treinos. Toque em “Novo treino” para criar o Treino A.</p>
     <div class="acoes">
-      <button id="btn-verificar" hidden>Verificar de novo</button>
-      <button id="btn-instalar" class="principal" hidden>Instalar no celular</button>
-      <button id="btn-sair">Sair da conta</button>
+      <button id="btn-novo-treino" class="principal">Novo treino</button>
+      <a class="botao" href="#/conta">Conta</a>
     </div>
   </section>
+
+  <section id="tela-conta" hidden>
+    <h1>Conta</h1>
+    <p id="conta"></p>
+    <div class="acoes">
+      <button id="btn-instalar" class="principal" hidden>Instalar no celular</button>
+      <button id="btn-sair">Sair da conta</button>
+      <button class="voltar">Voltar</button>
+    </div>
+  </section>
+
+  <section id="tela-treino" hidden>
+    <label for="nome-treino">Nome do treino</label>
+    <input id="nome-treino" maxlength="40" autocomplete="off" enterkeyhint="done">
+    <h2>Exercícios</h2>
+    <div id="lista-exercicios" class="lista"></div>
+    <p id="sem-exercicios" hidden>Nenhum exercício ainda.</p>
+    <button id="btn-excluir-treino" class="perigo">Excluir treino</button>
+    <div class="acoes">
+      <a id="btn-novo-exercicio" class="botao principal">Adicionar exercício</a>
+      <button class="voltar">Voltar</button>
+    </div>
+  </section>
+
+  <section id="tela-exercicio" hidden>
+    <form id="form-exercicio" novalidate>
+      <h1 id="titulo-exercicio"></h1>
+      <label for="nome-exercicio">Nome</label>
+      <input id="nome-exercicio" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="Ex.: Supino reto" list="nomes-exercicios">
+      <datalist id="nomes-exercicios"></datalist>
+      <p id="erro-exercicio" class="erro" role="alert" hidden></p>
+      <div id="ajustes"></div>
+      <button type="button" id="btn-excluir-exercicio" class="perigo">Excluir exercício</button>
+      <div class="acoes">
+        <button class="principal">Salvar exercício</button>
+        <button type="button" class="voltar">Cancelar</button>
+      </div>
+    </form>
+  </section>
 </main>
+<div id="aviso" role="alert" hidden></div>
+<button id="btn-atualizar" class="principal" hidden>Nova versão: toque para atualizar</button>
 <script type="module" src="app.js"></script>
 </body>
 </html>
