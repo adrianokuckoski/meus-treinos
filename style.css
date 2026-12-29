@@ -8,7 +8,7 @@ h1 { margin:16px 0 8px; font-size:2rem; line-height:1.15; overflow-wrap:anywhere
 p { margin:0 0 12px; color:var(--suave); overflow-wrap:anywhere; }
 /* Botões embaixo: ao alcance do polegar */
 .acoes { margin-top:auto; padding-top:24px; display:grid; gap:12px; }
-button { min-height:64px; padding:12px 20px; border:0; border-radius:16px; background:var(--painel); color:var(--texto); font:600 1.1rem/1.2 inherit; font-family:inherit; touch-action:manipulation; }
+button { min-height:64px; padding:12px 20px; border:0; border-radius:16px; background:var(--painel); color:var(--texto); font-family:inherit; font-size:1.25rem; font-weight:600; line-height:1.2; touch-action:manipulation; }
 button.principal { background:var(--destaque); color:#142000; }
 button:disabled { opacity:.55; }
 button:focus-visible { outline:3px solid var(--texto); outline-offset:3px; }
