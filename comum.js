@@ -29,6 +29,9 @@ export function gravar(promessa) {
 export const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 export const numero = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 
+// Compara nomes sem diferenciar maiúsculas, acentos e espaços repetidos
+export const chave = (texto) => texto.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase().replace(/\s+/g, " ");
+
 export function relogio(segundos) {
   const s = Math.max(0, Math.floor(segundos)), h = Math.floor(s / 3600);
   const dois = (n) => String(n).padStart(2, "0");

@@ -1,18 +1,18 @@
 // Tela "na hora do treino": séries, última vez, recorde e descanso
 import { collection, doc, setDoc, deleteDoc, onSnapshot } from "./lib/firebase-firestore.js";
 import { auth, db } from "./firebase.js";
-import { $, criar, mostrar, avisar, gravar, plural, numero, relogio } from "./comum.js";
+import { $, criar, mostrar, avisar, gravar, plural, numero, relogio, chave } from "./comum.js";
 
 export let sessoes = null; // null = ainda carregando
 export let sessao = null;  // treino em andamento
 export let sessoesPendentes = false;
 let vista = false;         // o treino em andamento já apareceu no banco local
+let observacaoMudou = null; // exercício com observação ainda não copiada para o treino
 let atual = 0;             // exercício na tela
 let relogioSalvar;
 const terminadas = new Set(); // encerradas aqui; o banco local pode levar um instante para saber
 
 const colecao = () => collection(db, "usuarios", auth.currentUser.uid, "sessoes");
-const chave = (nome) => nome.trim().toLowerCase().replace(/\s+/g, " ");
 const completo = (ex) => ex.series.every((s) => s.feita);
 const resolvido = (ex) => ex.pulado || completo(ex);
 
@@ -51,6 +51,7 @@ function largarSessao() {
   relogioSalvar = null;
   sessao = null;
   vista = false;
+  observacaoMudou = null;
   terminarDescanso();
 }
 
@@ -61,6 +62,11 @@ function salvar() {
   relogioSalvar = null;
   const { id, ...dados } = sessao;
   gravar(setDoc(doc(colecao(), id), structuredClone(dados)));
+  if (observacaoMudou) {
+    const { id: exId, observacoes } = observacaoMudou;
+    observacaoMudou = null;
+    dispatchEvent(new CustomEvent("observacao", { detail: { treinoId: dados.treinoId, exId, observacoes } }));
+  }
 }
 function salvarLogo() {
   clearTimeout(relogioSalvar);
@@ -77,7 +83,7 @@ export function comecar(treino) {
     inicio: Date.now(),
     fim: null,
     exercicios: treino.exercicios.map((ex) => ({
-      id: ex.id, nome: ex.nome, repeticoes: ex.repeticoes, descanso: ex.descanso, pulado: false,
+      id: ex.id, nome: ex.nome, grupo: ex.grupo ?? "", observacoes: ex.observacoes ?? "", repeticoes: ex.repeticoes, descanso: ex.descanso, pulado: false,
       series: Array.from({ length: ex.series }, () => ({ reps: null, carga: null, feita: false }))
     }))
   }, false);
@@ -146,10 +152,11 @@ export function desenharSessao() {
   const passado = historico(ex.nome), ultima = passado[0]?.series;
   const recorde = Math.max(0, ...passado.flatMap((h) => h.series.map((s) => s.carga)));
 
-  $("sessao-posicao").textContent = `Exercício ${atual + 1} de ${sessao.exercicios.length}`;
+  $("sessao-posicao").textContent = `${ex.grupo ? `${ex.grupo} · ` : ""}Exercício ${atual + 1} de ${sessao.exercicios.length}`;
   $("sessao-exercicio").textContent = ex.nome;
   $("sessao-recorde").hidden = !recorde;
   $("sessao-recorde").textContent = `★ Recorde: ${numero(recorde)} kg`;
+  $("sessao-observacoes").value = ex.observacoes ?? "";
   $("sessao-treino").textContent = sessao.treinoNome;
 
   $("series").replaceChildren(...ex.series.map((serie, i) => {
@@ -201,6 +208,14 @@ export function desenharSessao() {
   bater();
   manterTelaAcesa();
 }
+
+$("sessao-observacoes").oninput = (e) => {
+  const ex = sessao.exercicios[atual];
+  ex.observacoes = e.target.value;
+  if (observacaoMudou && observacaoMudou !== ex) salvar();
+  observacaoMudou = ex;
+  salvarLogo();
+};
 
 function abrir(i) {
   salvarJa();

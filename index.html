@@ -60,14 +60,29 @@
     </div>
   </section>
 
+  <section id="tela-biblioteca" hidden>
+    <h1>Biblioteca</h1>
+    <input id="busca" type="search" aria-label="Buscar exercício" placeholder="Buscar exercício" autocomplete="off" enterkeyhint="search">
+    <div id="filtros" role="group" aria-label="Grupo muscular"></div>
+    <div id="lista-biblioteca"></div>
+    <p id="sem-achados" hidden>Nenhum exercício encontrado. Toque em “Criar exercício” para adicionar o seu.</p>
+    <div class="acoes">
+      <a id="btn-criar-exercicio" class="botao principal">Criar exercício</a>
+      <button class="voltar">Voltar</button>
+    </div>
+  </section>
+
   <section id="tela-exercicio" hidden>
     <form id="form-exercicio" novalidate>
       <h1 id="titulo-exercicio"></h1>
       <label for="nome-exercicio">Nome</label>
-      <input id="nome-exercicio" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="Ex.: Supino reto" list="nomes-exercicios">
-      <datalist id="nomes-exercicios"></datalist>
+      <input id="nome-exercicio" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="Ex.: Supino reto">
       <p id="erro-exercicio" class="erro" role="alert" hidden></p>
+      <label for="grupo-exercicio">Grupo muscular</label>
+      <select id="grupo-exercicio"></select>
       <div id="ajustes"></div>
+      <label for="observacoes-exercicio" class="espaco">Observações</label>
+      <textarea id="observacoes-exercicio" rows="3" maxlength="500" placeholder="Ex.: banco na posição 4"></textarea>
       <button type="button" id="btn-excluir-exercicio" class="perigo">Excluir exercício</button>
       <div class="acoes">
         <button class="principal">Salvar exercício</button>
@@ -89,6 +104,8 @@
       <div class="serie cabecalho" aria-hidden="true"><b></b><span>Reps</span><i></i><span>Carga (kg)</span><span>Último treino</span><span></span></div>
       <div id="series"></div>
       <button id="btn-mais-serie">+ Série</button>
+      <label for="sessao-observacoes">Observações</label>
+      <textarea id="sessao-observacoes" rows="2" maxlength="500" placeholder="Ex.: banco na posição 4"></textarea>
       <details id="detalhes-historico">
         <summary>Histórico do exercício</summary>
         <div id="historico-exercicio"></div>

@@ -1,7 +1,8 @@
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "./lib/firebase-auth.js";
 import { collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp } from "./lib/firebase-firestore.js";
 import { auth, db } from "./firebase.js";
-import { $, criar, mostrar, avisar, gravar, plural } from "./comum.js";
+import { $, criar, mostrar, avisar, gravar, plural, chave } from "./comum.js";
+import { biblioteca } from "./biblioteca.js";
 import { sessoes, sessao, sessoesPendentes, observarSessoes, comecar, desenharSessao, salvarJa, soltarTela } from "./sessao.js";
 
 /* ---------- Login ---------- */
@@ -81,7 +82,7 @@ function falhou(e) {
 
 /* ---------- Navegação (o botão voltar do Android funciona) ---------- */
 
-const rota = () => location.hash.replace(/^#\/?/, "").split("/");
+const rota = () => location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
 let formAberto = ""; // evita apagar o que está sendo digitado quando chegam dados
 
 function navegar() {
@@ -121,6 +122,7 @@ function desenhar() {
   soltarTela();
   if (pagina === "treino") {
     const treino = acharTreino(id);
+    if (treino && sub === "biblioteca") return abrirBiblioteca(treino);
     if (treino && sub === "exercicio") {
       const ex = treino.exercicios.find((x) => x.id === exId);
       if (ex || exId === "novo") return desenharExercicio(treino, ex);
@@ -199,13 +201,14 @@ function textoDescanso(s) {
 function desenharTreino(treino) {
   if (document.activeElement !== $("nome-treino") && !salvarNome) $("nome-treino").value = treino.nome;
   $("sem-exercicios").hidden = treino.exercicios.length > 0;
-  $("btn-novo-exercicio").href = `#/treino/${treino.id}/exercicio/novo`;
+  $("btn-novo-exercicio").href = `#/treino/${treino.id}/biblioteca`;
   $("btn-comecar").disabled = !treino.exercicios.length;
   $("lista-exercicios").replaceChildren(...treino.exercicios.map((ex, i) => {
     const linha = criar("div", { className: "linha" },
       criar("a", { className: "cartao", href: `#/treino/${treino.id}/exercicio/${ex.id}` },
         criar("strong", { textContent: ex.nome }),
-        criar("span", { textContent: `${ex.series} × ${ex.repeticoes} · descanso ${textoDescanso(ex.descanso)}` })));
+        criar("span", { textContent: `${grupoDe(ex) ? `${grupoDe(ex)} · ` : ""}${ex.series} × ${ex.repeticoes} · descanso ${textoDescanso(ex.descanso)}` }),
+        ...(ex.observacoes ? [criar("em", { textContent: ex.observacoes })] : [])));
     if (i > 0) {
       const subir = criar("button", { textContent: "↑", onclick: () => {
         const lista = [...acharTreino(treino.id).exercicios];
@@ -229,7 +232,7 @@ $("btn-comecar").onclick = () => {
   const nome = $("nome-treino").value.trim() || treino.nome;
   if (sessao?.treinoId !== treino.id) {
     if (sessao) return comecar(treino);
-    comecar({ ...treino, nome });
+    comecar({ ...treino, nome, exercicios: treino.exercicios.map((ex) => ({ ...ex, grupo: grupoDe(ex) })) });
   }
   location.hash = "#/sessao";
 };
@@ -243,7 +246,77 @@ $("btn-excluir-treino").onclick = () => {
   irPara("#/");
 };
 
+// Observação escrita durante o treino vale também para as próximas vezes
+addEventListener("observacao", ({ detail: { treinoId, exId, observacoes } }) => {
+  const treino = acharTreino(treinoId);
+  const ex = treino?.exercicios.find((x) => x.id === exId);
+  if (!ex || (ex.observacoes ?? "") === observacoes) return;
+  mudarTreino(treinoId, { exercicios: treino.exercicios.map((x) => (x.id === exId ? { ...x, observacoes } : x)) });
+});
+
+/* ---------- Biblioteca ---------- */
+
+const grupos = Object.keys(biblioteca);
+const grupoPronto = new Map(grupos.flatMap((g) => biblioteca[g].map((nome) => [chave(nome), g])));
+const grupoDe = (ex) => ex.grupo || grupoPronto.get(chave(ex.nome)) || "";
+
+// Exercícios prontos + os que a pessoa já criou ou treinou
+function todosExercicios() {
+  const lista = new Map(grupos.flatMap((g) => biblioteca[g].map((nome) => [chave(nome), { nome, grupo: g }])));
+  const meus = [...treinos, ...sessoes].flatMap((t) => t.exercicios);
+  for (const ex of meus) {
+    const k = chave(ex.nome), ja = lista.get(k);
+    if (!ja) lista.set(k, { nome: ex.nome, grupo: grupoDe(ex), meu: true });
+    else if (ja.meu && !ja.grupo) ja.grupo = grupoDe(ex);
+  }
+  return [...lista.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+let grupoFiltro = "";
+
+function abrirBiblioteca(treino) {
+  if (formAberto === location.hash) return;
+  formAberto = location.hash;
+  grupoFiltro = "";
+  $("busca").value = "";
+  desenharBiblioteca(treino);
+  mostrar("tela-biblioteca");
+}
+
+function desenharBiblioteca(treino) {
+  const busca = chave($("busca").value);
+  const noTreino = new Set(treino.exercicios.map((ex) => chave(ex.nome)));
+  const novo = (nome) => `#/treino/${treino.id}/exercicio/novo${nome ? `/${encodeURIComponent(nome)}` : ""}`;
+  const achados = todosExercicios().filter((ex) => (!grupoFiltro || (ex.grupo || "Outros") === grupoFiltro) && chave(ex.nome).includes(busca));
+
+  $("filtros").replaceChildren(...["", ...grupos].map((g) => {
+    const b = criar("button", { textContent: g || "Todos", onclick: () => { grupoFiltro = g; desenharBiblioteca(acharTreino(treino.id)); } });
+    b.setAttribute("aria-pressed", g === grupoFiltro);
+    return b;
+  }));
+  $("lista-biblioteca").replaceChildren(...grupos.flatMap((g) => {
+    const doGrupo = achados.filter((ex) => (ex.grupo || "Outros") === g);
+    if (!doGrupo.length) return [];
+    return [criar("h2", { textContent: g }), criar("div", { className: "lista" }, ...doGrupo.map((ex) => {
+      const nota = [ex.meu && "Criado por você", noTreino.has(chave(ex.nome)) && "Já está neste treino"].filter(Boolean).join(" · ");
+      return criar("a", { className: "cartao", href: novo(ex.nome) }, criar("strong", { textContent: ex.nome }),
+        ...(nota ? [criar("span", { textContent: nota })] : []));
+    }))];
+  }));
+  $("sem-achados").hidden = achados.length > 0;
+  $("btn-criar-exercicio").href = novo($("busca").value.trim());
+}
+$("busca").oninput = () => desenharBiblioteca(acharTreino(rota()[1]));
+$("busca").onkeydown = (e) => { if (e.key === "Enter") e.target.blur(); };
+
 /* ---------- Exercício ---------- */
+
+$("grupo-exercicio").append(criar("option", { value: "", textContent: "Escolha o grupo" }),
+  ...grupos.map((g) => criar("option", { value: g, textContent: g })));
+$("nome-exercicio").onchange = () => {
+  const conhecido = todosExercicios().find((x) => chave(x.nome) === chave($("nome-exercicio").value));
+  if (!$("grupo-exercicio").value && conhecido) $("grupo-exercicio").value = conhecido.grupo;
+};
 
 const ajustes = {
   series: { rotulo: "Séries", min: 1, max: 20, passo: 1, padrao: 3 },
@@ -271,12 +344,13 @@ function desenharExercicio(treino, ex) {
   if (formAberto === location.hash) return;
   formAberto = location.hash;
   $("titulo-exercicio").textContent = ex ? "Editar exercício" : "Novo exercício";
-  $("nome-exercicio").value = ex?.nome ?? "";
+  $("nome-exercicio").value = ex?.nome ?? rota()[4] ?? "";
+  $("grupo-exercicio").value = ex ? grupoDe(ex) : "";
+  if (!ex) $("nome-exercicio").onchange();
+  $("observacoes-exercicio").value = ex?.observacoes ?? "";
   $("erro-exercicio").hidden = true;
   $("btn-excluir-exercicio").hidden = !ex;
   for (const [campo, a] of Object.entries(ajustes)) a.definir(ex?.[campo] ?? a.padrao);
-  const nomes = new Set(treinos.flatMap((t) => t.exercicios.map((x) => x.nome)));
-  $("nomes-exercicios").replaceChildren(...[...nomes].sort().map((value) => criar("option", { value })));
   mostrar("tela-exercicio");
 }
 
@@ -292,12 +366,14 @@ $("form-exercicio").onsubmit = (e) => {
     $("nome-exercicio").focus();
     return;
   }
-  const novo = { id: exId === "novo" ? crypto.randomUUID() : exId, nome, ...valores };
+  const novo = { id: exId === "novo" ? crypto.randomUUID() : exId, nome, grupo: $("grupo-exercicio").value, observacoes: $("observacoes-exercicio").value.trim(), ...valores };
   const exercicios = exId === "novo"
     ? [...treino.exercicios, novo]
     : treino.exercicios.map((x) => (x.id === exId ? { ...x, ...novo } : x));
   mudarTreino(id, { exercicios });
-  voltar();
+  // Exercício novo veio da biblioteca: pula ela e volta direto ao treino
+  if (exId === "novo" && history.length > 2) history.go(-2);
+  else voltar();
 };
 
 $("btn-excluir-exercicio").onclick = () => {
