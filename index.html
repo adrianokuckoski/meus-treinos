@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101413">
+<meta name="color-scheme" content="dark">
+<title>Meus Treinos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section id="tela-carregando"><p>Abrindo…</p></section>
+
+  <section id="tela-login" hidden>
+    <img src="icons/icon-192.png" alt="" width="96" height="96">
+    <h1>Meus Treinos</h1>
+    <p>Entre com a sua conta Google para ver e guardar seus treinos.</p>
+    <div class="acoes">
+      <p id="erro-login" class="erro" role="alert" hidden></p>
+      <button id="btn-entrar" class="principal">Entrar com Google</button>
+    </div>
+  </section>
+
+  <section id="tela-inicio" hidden>
+    <h1 id="saudacao"></h1>
+    <p id="conta"></p>
+    <p id="estado" class="estado" role="status"></p>
+    <div class="acoes">
+      <button id="btn-verificar" hidden>Verificar de novo</button>
+      <button id="btn-instalar" class="principal" hidden>Instalar no celular</button>
+      <button id="btn-sair">Sair da conta</button>
+    </div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
