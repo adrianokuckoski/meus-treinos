@@ -131,3 +131,8 @@ section.com-abas .acoes { bottom:calc(73px + env(safe-area-inset-bottom)); }
 .grafico:focus { outline:none; }
 .grafico:focus-visible { outline:2px solid var(--suave); outline-offset:4px; }
 .grafico { -webkit-tap-highlight-color:transparent; }
+.leitura span { display:block; font-size:1rem; }
+#evolucao-periodo button { min-height:44px; background:none; color:var(--suave); }
+#evolucao-periodo button[aria-pressed="true"] { background:var(--painel); color:var(--texto); }
+#evolucao-metrica { gap:6px; }
+#evolucao-metrica button { flex:1 0 auto; padding:8px; font-size:.92rem; }

@@ -8,7 +8,7 @@ function svg(tag, atributos, ...filhos) {
   return el;
 }
 
-// pontos: [{ x: data em ms, y: valor }], do mais antigo para o mais novo
+// pontos: [{ x: data em ms, y: valor, nota: texto opcional }], do mais antigo para o mais novo
 function escalas(pontos, caixa) {
   const xs = pontos.map((p) => p.x), ys = pontos.map((p) => p.y);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = caixa.min ?? Math.min(...ys), y1 = caixa.max ?? Math.max(...ys);
@@ -71,7 +71,7 @@ export function grafico(pontos, unidade, descricao) {
     guia.setAttribute("x2", x);
     foco.setAttribute("cx", x);
     foco.setAttribute("cy", e.y(p.y));
-    leitura.replaceChildren(criar("strong", { textContent: `${numero(p.y)} ${unidade}` }), ` em ${data(p.x)}`);
+    leitura.replaceChildren(criar("strong", { textContent: `${numero(p.y)} ${unidade}` }), ` em ${data(p.x)}`, ...(p.nota ? [criar("span", { textContent: p.nota })] : []));
   }
   const apontar = (ev) => {
     const r = desenho.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * L;

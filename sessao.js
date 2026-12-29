@@ -189,8 +189,8 @@ export function desenharSessao() {
     criar("p", {}, criar("strong", { textContent: new Date(h.data).toLocaleDateString("pt-BR") }),
       ` ${h.series.map((s) => `${s.reps}×${numero(s.carga)}`).join(" · ")}`)) : [criar("p", { textContent: "Ainda não há registros deste exercício." })]));
 
-  const { pontos, unidade } = evolucao(ex.nome);
-  if (pontos.length > 1) $("historico-exercicio").prepend(grafico(pontos, unidade, `Evolução em ${ex.nome}`));
+  const { pontos, unidade, metrica } = evolucao(ex.nome);
+  if (pontos.length > 1) $("historico-exercicio").prepend(criar("p", { textContent: metrica === "Força" ? "Força estimada (carga + repetições)" : metrica }), grafico(pontos, unidade, `Evolução em ${ex.nome}`));
 
   $("progresso").replaceChildren(...sessao.exercicios.map((x, i) => {
     const b = criar("button", { className: completo(x) ? "completo" : x.pulado ? "pulado" : "", onclick: () => abrir(i) });

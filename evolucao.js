@@ -4,22 +4,50 @@ import { $, criar, mostrar, plural, numero, chave } from "./comum.js";
 import { sessoes, historico } from "./sessao.js";
 import { grafico, miniGrafico } from "./grafico.js";
 
-// Maior carga de cada treino; em exercícios sem peso, maior número de repetições
-export function evolucao(nome) {
+// Força estimada (fórmula de Epley): quanto a série equivaleria em uma única repetição.
+// Sobe quando aumenta a carga OU as repetições.
+const forca = (s) => (s.reps > 1 ? s.carga * (1 + s.reps / 30) : s.reps * s.carga);
+const maior = (series, conta) => Math.max(...series.map(conta));
+const soma = (series, conta) => series.reduce((t, s) => t + conta(s), 0);
+const arredondar = (n) => Math.round(n * 10) / 10;
+
+const metricasComCarga = {
+  "Força": { unidade: "kg", valor: (ss) => arredondar(maior(ss, forca)), explica: "Força estimada: junta carga e repetições da sua melhor série. Sobe quando você aumenta o peso ou faz mais repetições." },
+  "Volume": { unidade: "kg", valor: (ss) => arredondar(soma(ss, (s) => s.reps * s.carga)), explica: "Volume: repetições × carga, somando todas as séries do treino." },
+  "Carga": { unidade: "kg", valor: (ss) => maior(ss, (s) => s.carga), explica: "Maior carga usada em cada treino." },
+  "Repetições": { unidade: "reps", valor: (ss) => soma(ss, (s) => s.reps), explica: "Total de repetições, somando todas as séries do treino." }
+};
+const metricasSemCarga = {
+  "Melhor série": { unidade: "reps", valor: (ss) => maior(ss, (s) => s.reps), explica: "Maior número de repetições em uma série." },
+  "Total": { unidade: "reps", valor: (ss) => soma(ss, (s) => s.reps), explica: "Total de repetições, somando todas as séries do treino." }
+};
+
+const melhorSerie = (series) => series.reduce((a, b) => (forca(b) > forca(a) || (forca(b) === forca(a) && b.reps > a.reps) ? b : a));
+const textoSerie = (s) => (s.carga > 0 ? `${s.reps} × ${numero(s.carga)} kg` : `${s.reps} reps`);
+
+// A primeira métrica da lista é a padrão
+export function evolucao(nome, escolhida) {
   const registros = historico(nome).reverse();
-  const comCarga = registros.some((r) => r.series.some((s) => s.carga > 0));
-  const campo = comCarga ? "carga" : "reps";
+  const metricas = registros.some((r) => r.series.some((s) => s.carga > 0)) ? metricasComCarga : metricasSemCarga;
+  const metrica = metricas[escolhida] ? escolhida : Object.keys(metricas)[0];
+  const { unidade, valor, explica } = metricas[metrica];
   return {
-    unidade: comCarga ? "kg" : "reps",
-    registros,
-    pontos: registros.map((r) => ({ x: r.data, y: Math.max(...r.series.map((s) => s[campo])) }))
+    registros, metricas, metrica, unidade, explica,
+    pontos: registros.map((r) => ({ x: r.data, y: valor(r.series), nota: `melhor série: ${textoSerie(melhorSerie(r.series))}` }))
   };
 }
 
 function mudanca(pontos, unidade) {
   if (pontos.length < 2) return "1 treino";
-  const d = Math.round((pontos.at(-1).y - pontos[0].y) * 100) / 100;
-  return `${d === 0 ? "sem mudança" : `${d > 0 ? "+" : "−"}${numero(Math.abs(d))} ${unidade}`} em ${plural(pontos.length, "treino", "treinos")}`;
+  const de = pontos[0].y, d = arredondar(pontos.at(-1).y - de), sinal = d > 0 ? "+" : "−";
+  const quanto = d === 0 ? "sem mudança" : `${sinal}${numero(Math.abs(d))} ${unidade}${de > 0 ? ` (${sinal}${Math.round(Math.abs(d) / de * 100)}%)` : ""}`;
+  return `${quanto} em ${plural(pontos.length, "treino", "treinos")}`;
+}
+
+function resumoCartao(pontos, metrica, unidade) {
+  if (metrica !== "Força" || pontos.length < 2 || !pontos[0].y) return mudanca(pontos, unidade);
+  const p = Math.round((pontos.at(-1).y / pontos[0].y - 1) * 100);
+  return `${p === 0 ? "mesma força" : `${p > 0 ? "+" : "−"}${Math.abs(p)}% de força`} em ${plural(pontos.length, "treino", "treinos")}`;
 }
 
 let grupoFiltro = "";
@@ -43,11 +71,11 @@ export function desenharEvolucao(treinos, grupoDe) {
     return b;
   }));
   const bloco = (titulo, lista) => (lista.length ? [criar("h2", { textContent: titulo }), criar("div", { className: "lista" }, ...lista.map((ex) => {
-    const { pontos, unidade } = evolucao(ex.nome);
+    const { pontos, unidade, metrica, registros } = evolucao(ex.nome);
     return criar("a", { className: "cartao com-grafico", href: `#/evolucao/${encodeURIComponent(ex.nome)}` },
       criar("div", {}, criar("strong", { textContent: ex.nome }),
-        criar("b", { textContent: `${numero(pontos.at(-1).y)} ${unidade}` }),
-        criar("span", { textContent: mudanca(pontos, unidade) })),
+        criar("b", { textContent: textoSerie(melhorSerie(registros.at(-1).series)) }),
+        criar("span", { textContent: resumoCartao(pontos, metrica, unidade) })),
       miniGrafico(pontos));
   }))] : []);
   const visiveis = todos.filter((x) => !grupoFiltro || x.grupo === grupoFiltro);
@@ -58,9 +86,10 @@ export function desenharEvolucao(treinos, grupoDe) {
 
 const periodos = { "3 meses": 3, "1 ano": 12, "Tudo": 0 };
 let periodo = "Tudo";
+let escolhida = "Força";
 
 export function desenharEvolucaoDe(nome) {
-  const { pontos, registros, unidade } = evolucao(nome);
+  const { pontos, registros, unidade, metricas, metrica, explica } = evolucao(nome, escolhida);
   if (!pontos.length) return false;
   const inicio = new Date();
   inicio.setMonth(inicio.getMonth() - periodos[periodo]);
@@ -68,15 +97,20 @@ export function desenharEvolucaoDe(nome) {
 
   $("evolucao-nome").textContent = nome;
   $("evolucao-resumo").textContent = `Recorde: ${numero(Math.max(...pontos.map((p) => p.y)))} ${unidade} · ${mudanca(pontos, unidade)}`;
+  $("evolucao-metrica").replaceChildren(...Object.keys(metricas).map((m) => {
+    const b = criar("button", { textContent: m, onclick: () => { escolhida = m; desenharEvolucaoDe(nome); } });
+    b.setAttribute("aria-pressed", m === metrica);
+    return b;
+  }));
   $("evolucao-periodo").replaceChildren(...Object.keys(periodos).map((p) => {
     const b = criar("button", { textContent: p, onclick: () => { periodo = p; desenharEvolucaoDe(nome); } });
     b.setAttribute("aria-pressed", p === periodo);
     return b;
   }));
   $("evolucao-grafico").replaceChildren(visiveis.length
-    ? grafico(visiveis, unidade, `${unidade === "kg" ? "Maior carga" : "Mais repetições"} por treino em ${nome}`)
+    ? grafico(visiveis, unidade, `${metrica} por treino em ${nome}`)
     : criar("p", { textContent: "Nenhum treino neste período." }));
-  $("evolucao-legenda").textContent = `${unidade === "kg" ? "Maior carga" : "Maior número de repetições"} de cada treino. Toque no gráfico para ver outra data.`;
+  $("evolucao-legenda").textContent = `${explica} Toque no gráfico para ver outra data.`;
   $("evolucao-registros").replaceChildren(...registros.toReversed().map((r) =>
     criar("p", {}, criar("strong", { textContent: new Date(r.data).toLocaleDateString("pt-BR") }), ` ${r.series.map((s) => `${s.reps}×${numero(s.carga)}`).join(" · ")}`)));
   mostrar("tela-evolucao-exercicio");
