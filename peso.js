@@ -1,6 +1,7 @@
 // Aba Peso: um registro de peso corporal por dia
 import { collection, doc, setDoc, deleteDoc, onSnapshot } from "./lib/firebase-firestore.js";
 import { auth, db } from "./firebase.js";
+import { grafico } from "./grafico.js";
 import { $, criar, mostrar, avisar, gravar, numero, lerNumero } from "./comum.js";
 
 export let pesos = null; // null = ainda carregando
@@ -31,6 +32,8 @@ export function prepararPeso() {
 export function desenharPeso() {
   $("peso-kg").placeholder = pesos.length ? numero(pesos[0].kg) : "Ex.: 80,5";
   $("sem-pesos").hidden = pesos.length > 0;
+  $("grafico-peso").replaceChildren(...(pesos.length > 1
+    ? [grafico(pesos.toReversed().map((p) => ({ x: new Date(`${p.data}T12:00`).getTime(), y: p.kg })), "kg", "Evolução do peso corporal")] : []));
   $("lista-pesos").replaceChildren(...pesos.map((p, i) => {
     const anterior = pesos[i + 1], dif = anterior ? Math.round((p.kg - anterior.kg) * 100) / 100 : null;
     const texto = dif === null ? "Primeiro registro" : dif === 0 ? "Igual ao anterior" : `${dif > 0 ? "+" : "−"}${numero(Math.abs(dif))} kg`;

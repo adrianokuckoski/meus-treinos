@@ -1,6 +1,8 @@
 // Tela "na hora do treino": séries, última vez, recorde e descanso
-import { collection, doc, setDoc, deleteDoc, onSnapshot } from "./lib/firebase-firestore.js";
+import { collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot } from "./lib/firebase-firestore.js";
 import { auth, db } from "./firebase.js";
+import { grafico } from "./grafico.js";
+import { evolucao } from "./evolucao.js";
 import { $, criar, mostrar, avisar, gravar, plural, numero, relogio, chave, lerNumero } from "./comum.js";
 
 export let sessoes = null; // null = ainda carregando
@@ -187,6 +189,9 @@ export function desenharSessao() {
     criar("p", {}, criar("strong", { textContent: new Date(h.data).toLocaleDateString("pt-BR") }),
       ` ${h.series.map((s) => `${s.reps}×${numero(s.carga)}`).join(" · ")}`)) : [criar("p", { textContent: "Ainda não há registros deste exercício." })]));
 
+  const { pontos, unidade } = evolucao(ex.nome);
+  if (pontos.length > 1) $("historico-exercicio").prepend(grafico(pontos, unidade, `Evolução em ${ex.nome}`));
+
   $("progresso").replaceChildren(...sessao.exercicios.map((x, i) => {
     const b = criar("button", { className: completo(x) ? "completo" : x.pulado ? "pulado" : "", onclick: () => abrir(i) });
     b.setAttribute("aria-label", `Ir para ${x.nome}`);
@@ -264,6 +269,15 @@ function sair() {
   soltarTela();
   history.replaceState(null, "", "#/");
   dispatchEvent(new HashChangeEvent("hashchange"));
+}
+
+export function renomearNasSessoes(antigo, nome, grupo) {
+  const mesmo = (ex) => chave(ex.nome) === chave(antigo);
+  for (const s of sessoes) {
+    if (s.fim && s.exercicios.some(mesmo)) {
+      gravar(updateDoc(doc(colecao(), s.id), { exercicios: s.exercicios.map((ex) => (mesmo(ex) ? { ...ex, nome, grupo: ex.grupo || grupo } : ex)) }));
+    }
+  }
 }
 
 export function apagarSessao(id) { gravar(deleteDoc(doc(colecao(), id))); }

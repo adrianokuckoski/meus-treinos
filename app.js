@@ -3,8 +3,10 @@ import { collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimest
 import { auth, db } from "./firebase.js";
 import { $, criar, mostrar, avisar, gravar, plural, chave, numero } from "./comum.js";
 import { biblioteca } from "./biblioteca.js";
-import { sessoes, sessao, sessoesPendentes, observarSessoes, comecar, desenharSessao, salvarJa, soltarTela, historico } from "./sessao.js";
+import { sessoes, sessao, sessoesPendentes, observarSessoes, comecar, desenharSessao, salvarJa, soltarTela, historico, renomearNasSessoes } from "./sessao.js";
 import { pesos, pesosPendentes, observarPesos, prepararPeso, desenharPeso } from "./peso.js";
+import { desenharEvolucao, desenharEvolucaoDe } from "./evolucao.js";
+import { montarCsv, baixar } from "./exportar.js";
 import { desenharHistorico, desenharFeito } from "./historico.js";
 
 /* ---------- Login ---------- */
@@ -36,6 +38,13 @@ $("btn-entrar").onclick = async () => {
 $("btn-sair").onclick = () => {
   if ((pendenteTreinos || sessoesPendentes || pesosPendentes) && !confirm("Há mudanças que ainda não foram sincronizadas. Elas só serão enviadas quando você entrar de novo neste celular. Sair mesmo assim?")) return;
   signOut(auth);
+};
+
+$("btn-exportar").onclick = () => {
+  if (!treinos || !sessoes || !pesos) return avisar("Espere os dados carregarem e tente de novo.");
+  const d = new Date(), dois = (n) => String(n).padStart(2, "0");
+  baixar(montarCsv(treinos, sessoes, pesos, grupoDe), `meus-treinos-${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}.csv`);
+  avisar("Arquivo CSV gerado. Procure em Downloads.", true);
 };
 
 /* ---------- Dados ---------- */
@@ -109,7 +118,7 @@ function irPara(hash) {
 function voltar() {
   if (history.length > 1) return history.back();
   const [pagina, id, sub] = rota();
-  irPara(pagina === "treino" && sub ? `#/treino/${id}` : pagina === "treino" ? "#/editar" : pagina === "historico" ? "#/historico" : "#/");
+  irPara(pagina === "treino" && sub ? `#/treino/${id}` : pagina === "treino" ? "#/editar" : ["historico", "evolucao"].includes(pagina) ? `#/${pagina}` : "#/");
 }
 for (const b of document.querySelectorAll(".voltar")) b.onclick = voltar;
 
@@ -129,6 +138,10 @@ function desenhar() {
   soltarTela();
   if (pagina === "editar") return desenharEditar();
   if (pagina === "peso") return desenharPeso();
+  if (pagina === "evolucao") {
+    if (!id || !desenharEvolucaoDe(id)) desenharEvolucao(treinos, grupoDe);
+    return;
+  }
   if (pagina === "historico") {
     const feito = sessoes.find((s) => s.id === id && s.fim);
     return feito ? desenharFeito(feito) : desenharHistorico();
@@ -416,6 +429,16 @@ $("form-exercicio").onsubmit = (e) => {
     ? [...treino.exercicios, novo]
     : treino.exercicios.map((x) => (x.id === exId ? { ...x, ...novo } : x));
   mudarTreino(id, { exercicios });
+  const antigo = treino.exercicios.find((x) => x.id === exId)?.nome;
+  if (antigo && chave(antigo) !== chave(nome) && historico(antigo).length
+    && confirm(`Mudar "${antigo}" para "${nome}" também no histórico?\n\nOK: é o mesmo exercício, só mudei o nome.\nCancelar: é outro exercício.`)) {
+    renomearNasSessoes(antigo, nome, novo.grupo);
+    for (const t of treinos) {
+      if (t.id !== id && t.exercicios.some((x) => chave(x.nome) === chave(antigo))) {
+        mudarTreino(t.id, { exercicios: t.exercicios.map((x) => (chave(x.nome) === chave(antigo) ? { ...x, nome } : x)) });
+      }
+    }
+  }
   // Exercício novo veio da biblioteca: pula ela e volta direto ao treino
   if (exId === "novo" && history.length > 2) history.go(-2);
   else voltar();

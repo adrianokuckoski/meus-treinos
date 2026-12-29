@@ -56,6 +56,24 @@
     <div class="acoes"><button class="voltar">Voltar</button></div>
   </section>
 
+  <section id="tela-evolucao" class="com-abas" hidden>
+    <h1>Evolução</h1>
+    <div id="filtros-evolucao" class="filtros" role="group" aria-label="Grupo muscular"></div>
+    <div id="lista-evolucao"></div>
+    <p id="sem-evolucao" hidden>Encerre um treino para começar a ver sua evolução aqui.</p>
+  </section>
+
+  <section id="tela-evolucao-exercicio" hidden>
+    <h1 id="evolucao-nome"></h1>
+    <p id="evolucao-resumo"></p>
+    <div id="evolucao-periodo" class="filtros" role="group" aria-label="Período"></div>
+    <div id="evolucao-grafico"></div>
+    <p id="evolucao-legenda"></p>
+    <h2>Todos os treinos</h2>
+    <div id="evolucao-registros"></div>
+    <div class="acoes"><button class="voltar">Voltar</button></div>
+  </section>
+
   <section id="tela-peso" class="com-abas" hidden>
     <h1>Peso corporal</h1>
     <form id="form-peso" novalidate>
@@ -63,6 +81,7 @@
       <div><label for="peso-data">Data</label><input id="peso-data" type="date"></div>
       <button class="principal inteiro">Salvar peso</button>
     </form>
+    <div id="grafico-peso"></div>
     <h2>Registros</h2>
     <div id="lista-pesos" class="lista"></div>
     <p id="sem-pesos" hidden>Nenhum peso registrado ainda.</p>
@@ -80,6 +99,7 @@
     <p id="conta"></p>
     <div class="acoes">
       <button id="btn-instalar" class="principal" hidden>Instalar no celular</button>
+      <button id="btn-exportar">Exportar tudo em CSV</button>
       <button id="btn-sair">Sair da conta</button>
       <button class="voltar">Voltar</button>
     </div>
@@ -101,7 +121,7 @@
   <section id="tela-biblioteca" hidden>
     <h1>Biblioteca</h1>
     <input id="busca" type="search" aria-label="Buscar exercício" placeholder="Buscar exercício" autocomplete="off" enterkeyhint="search">
-    <div id="filtros" role="group" aria-label="Grupo muscular"></div>
+    <div id="filtros" class="filtros" role="group" aria-label="Grupo muscular"></div>
     <div id="lista-biblioteca"></div>
     <p id="sem-achados" hidden>Nenhum exercício encontrado. Toque em “Criar exercício” para adicionar o seu.</p>
     <div class="acoes">
@@ -167,6 +187,7 @@
 <nav id="abas" aria-label="Telas do app" hidden>
   <a href="#/" data-tela="tela-inicio">Treinar</a>
   <a href="#/historico" data-tela="tela-historico">Histórico</a>
+  <a href="#/evolucao" data-tela="tela-evolucao">Evolução</a>
   <a href="#/peso" data-tela="tela-peso">Peso</a>
   <a href="#/editar" data-tela="tela-editar">Editar</a>
 </nav>
