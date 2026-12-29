@@ -1,9 +1,11 @@
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "./lib/firebase-auth.js";
 import { collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp } from "./lib/firebase-firestore.js";
 import { auth, db } from "./firebase.js";
-import { $, criar, mostrar, avisar, gravar, plural, chave } from "./comum.js";
+import { $, criar, mostrar, avisar, gravar, plural, chave, numero } from "./comum.js";
 import { biblioteca } from "./biblioteca.js";
-import { sessoes, sessao, sessoesPendentes, observarSessoes, comecar, desenharSessao, salvarJa, soltarTela } from "./sessao.js";
+import { sessoes, sessao, sessoesPendentes, observarSessoes, comecar, desenharSessao, salvarJa, soltarTela, historico } from "./sessao.js";
+import { pesos, pesosPendentes, observarPesos, prepararPeso, desenharPeso } from "./peso.js";
+import { desenharHistorico, desenharFeito } from "./historico.js";
 
 /* ---------- Login ---------- */
 
@@ -32,7 +34,7 @@ $("btn-entrar").onclick = async () => {
 };
 
 $("btn-sair").onclick = () => {
-  if ((pendenteTreinos || sessoesPendentes) && !confirm("Há mudanças que ainda não foram sincronizadas. Elas só serão enviadas quando você entrar de novo neste celular. Sair mesmo assim?")) return;
+  if ((pendenteTreinos || sessoesPendentes || pesosPendentes) && !confirm("Há mudanças que ainda não foram sincronizadas. Elas só serão enviadas quando você entrar de novo neste celular. Sair mesmo assim?")) return;
   signOut(auth);
 };
 
@@ -43,6 +45,7 @@ let pendenteTreinos = false;
 let erroDados = "";
 let pararTreinos;
 let pararSessoes;
+let pararPesos;
 
 const colecao = () => collection(db, "usuarios", auth.currentUser.uid, "treinos");
 const acharTreino = (id) => treinos?.find((t) => t.id === id);
@@ -52,7 +55,8 @@ const mudarTreino = (id, campos) => gravar(updateDoc(doc(colecao(), id), { ...ca
 onAuthStateChanged(auth, (usuario) => {
   pararTreinos?.();
   pararSessoes?.();
-  pararTreinos = pararSessoes = null;
+  pararPesos?.();
+  pararTreinos = pararSessoes = pararPesos = null;
   treinos = null;
   pendenteTreinos = false;
   erroDados = "";
@@ -69,6 +73,8 @@ onAuthStateChanged(auth, (usuario) => {
     desenhar();
   }, falhou);
   pararSessoes = observarSessoes(desenhar, falhou);
+  pararPesos = observarPesos(desenhar, falhou);
+  prepararPeso();
   navegar();
 });
 
@@ -89,6 +95,7 @@ function navegar() {
   salvarNome?.();
   salvarJa();
   formAberto = "";
+  if (rota()[0] === "peso") prepararPeso();
   scrollTo(0, 0);
   desenhar();
 }
@@ -102,7 +109,7 @@ function irPara(hash) {
 function voltar() {
   if (history.length > 1) return history.back();
   const [pagina, id, sub] = rota();
-  irPara(pagina === "treino" && sub ? `#/treino/${id}` : "#/");
+  irPara(pagina === "treino" && sub ? `#/treino/${id}` : pagina === "treino" ? "#/editar" : pagina === "historico" ? "#/historico" : "#/");
 }
 for (const b of document.querySelectorAll(".voltar")) b.onclick = voltar;
 
@@ -110,7 +117,7 @@ function desenhar() {
   if (!auth.currentUser) return;
   const [pagina, id, sub, exId] = rota();
   if (pagina === "conta") { soltarTela(); return mostrar("tela-conta"); }
-  if (!treinos || !sessoes) return mostrar("tela-carregando");
+  if (!treinos || !sessoes || !pesos) return mostrar("tela-carregando");
   if (pagina === "sessao") {
     if (!sessao) return irPara("#/");
     if (formAberto !== "sessao") {
@@ -120,6 +127,13 @@ function desenhar() {
     return;
   }
   soltarTela();
+  if (pagina === "editar") return desenharEditar();
+  if (pagina === "peso") return desenharPeso();
+  if (pagina === "historico") {
+    const feito = sessoes.find((s) => s.id === id && s.fim);
+    return feito ? desenharFeito(feito) : desenharHistorico();
+  }
+  if (pagina === "fazer" && acharTreino(id)) return desenharFazer(acharTreino(id));
   if (pagina === "treino") {
     const treino = acharTreino(id);
     if (treino && sub === "biblioteca") return abrirBiblioteca(treino);
@@ -129,29 +143,73 @@ function desenhar() {
       return irPara(`#/treino/${id}`);
     }
     if (treino) return desenharTreino(treino);
-    return irPara("#/");
+    return irPara("#/editar");
   }
   desenharInicio();
 }
 
-/* ---------- Início ---------- */
+/* ---------- Treinar ---------- */
+
+function haQuantosDias(ms) {
+  const meiaNoite = (d) => new Date(d).setHours(0, 0, 0, 0);
+  const dias = Math.round((meiaNoite(Date.now()) - meiaNoite(ms)) / 86400000);
+  return dias <= 0 ? "hoje" : dias === 1 ? "ontem" : `há ${dias} dias`;
+}
 
 function desenharInicio() {
-  const pendente = pendenteTreinos || sessoesPendentes;
+  const pendente = pendenteTreinos || sessoesPendentes || pesosPendentes;
   $("estado").textContent = erroDados || (!navigator.onLine
     ? (pendente ? "Sem internet. Suas mudanças estão guardadas no celular." : "Sem internet.")
     : (pendente ? "Sincronizando…" : "Tudo salvo."));
   $("estado").className = erroDados ? "erro" : "";
   $("sem-treinos").hidden = treinos.length > 0 || !!erroDados;
-  $("btn-novo-treino").disabled = !!erroDados;
   $("btn-continuar").hidden = !sessao;
   $("btn-continuar").textContent = sessao ? `Continuar ${sessao.treinoNome}` : "";
-  $("btn-novo-treino").classList.toggle("principal", !treinos.length);
-  $("lista-treinos").replaceChildren(...treinos.map((t) =>
+  $("lista-treinos").replaceChildren(...treinos.map((t) => {
+    const feito = sessoes.find((s) => s.fim && s.treinoId === t.id);
+    return criar("a", { className: "cartao", href: `#/fazer/${t.id}` },
+      criar("strong", { textContent: t.nome }),
+      criar("span", { textContent: `${plural(t.exercicios.length, "exercício", "exercícios")} · ${feito ? `feito ${haQuantosDias(feito.inicio)}` : "ainda não feito"}` }));
+  }));
+  mostrar("tela-inicio");
+}
+
+// Resumo antes de começar: só leitura, não muda o treino
+function desenharFazer(treino) {
+  $("fazer-nome").textContent = treino.nome;
+  $("fazer-vazio").hidden = treino.exercicios.length > 0;
+  $("btn-comecar").disabled = !treino.exercicios.length;
+  $("btn-comecar").textContent = sessao?.treinoId === treino.id ? "Continuar treino" : "Começar treino";
+  $("fazer-exercicios").replaceChildren(...treino.exercicios.map((ex) => {
+    const ultima = historico(ex.nome)[0]?.series;
+    return criar("div", { className: "cartao" }, criar("strong", { textContent: ex.nome }),
+      criar("span", { textContent: `${ex.series} × ${ex.repeticoes}${ultima ? ` · último: ${ultima.map((s) => `${s.reps}×${numero(s.carga)}`).join(", ")}` : ""}` }),
+      ...(ex.observacoes ? [criar("em", { textContent: ex.observacoes })] : []));
+  }));
+  mostrar("tela-fazer");
+}
+
+$("btn-comecar").onclick = () => {
+  const treino = acharTreino(rota()[1]);
+  if (!treino) return;
+  if (sessao?.treinoId !== treino.id) {
+    const outro = !!sessao;
+    comecar({ ...treino, exercicios: treino.exercicios.map((ex) => ({ ...ex, grupo: grupoDe(ex) })) });
+    if (outro) return;
+  }
+  location.hash = "#/sessao";
+};
+
+/* ---------- Editar ---------- */
+
+function desenharEditar() {
+  $("btn-novo-treino").disabled = !!erroDados;
+  $("editar-vazio").hidden = treinos.length > 0;
+  $("lista-editar").replaceChildren(...treinos.map((t) =>
     criar("a", { className: "cartao", href: `#/treino/${t.id}` },
       criar("strong", { textContent: t.nome }),
       criar("span", { textContent: plural(t.exercicios.length, "exercício", "exercícios") }))));
-  mostrar("tela-inicio");
+  mostrar("tela-editar");
 }
 addEventListener("online", desenhar);
 addEventListener("offline", desenhar);
@@ -202,7 +260,6 @@ function desenharTreino(treino) {
   if (document.activeElement !== $("nome-treino") && !salvarNome) $("nome-treino").value = treino.nome;
   $("sem-exercicios").hidden = treino.exercicios.length > 0;
   $("btn-novo-exercicio").href = `#/treino/${treino.id}/biblioteca`;
-  $("btn-comecar").disabled = !treino.exercicios.length;
   $("lista-exercicios").replaceChildren(...treino.exercicios.map((ex, i) => {
     const linha = criar("div", { className: "linha" },
       criar("a", { className: "cartao", href: `#/treino/${treino.id}/exercicio/${ex.id}` },
@@ -225,25 +282,13 @@ function desenharTreino(treino) {
   mostrar("tela-treino");
 }
 
-$("btn-comecar").onclick = () => {
-  salvarNome?.();
-  const treino = acharTreino(rota()[1]);
-  if (!treino) return;
-  const nome = $("nome-treino").value.trim() || treino.nome;
-  if (sessao?.treinoId !== treino.id) {
-    if (sessao) return comecar(treino);
-    comecar({ ...treino, nome, exercicios: treino.exercicios.map((ex) => ({ ...ex, grupo: grupoDe(ex) })) });
-  }
-  location.hash = "#/sessao";
-};
-
 $("btn-excluir-treino").onclick = () => {
   const treino = acharTreino(rota()[1]);
   if (!treino || !confirm(`Excluir "${treino.nome}" e seus exercícios?`)) return;
   clearTimeout(relogioNome);
   salvarNome = null;
   gravar(deleteDoc(doc(colecao(), treino.id)));
-  irPara("#/");
+  irPara("#/editar");
 };
 
 // Observação escrita durante o treino vale também para as próximas vezes

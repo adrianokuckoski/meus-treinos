@@ -24,16 +24,55 @@
     </div>
   </section>
 
-  <section id="tela-inicio" hidden>
-    <h1>Meus treinos</h1>
+  <section id="tela-inicio" class="com-abas" hidden>
+    <div class="titulo"><h1>Treinar</h1><a href="#/conta">Conta</a></div>
     <p id="estado" role="status"></p>
     <div id="lista-treinos" class="lista"></div>
-    <p id="sem-treinos" hidden>Você ainda não tem treinos. Toque em “Novo treino” para criar o Treino A.</p>
+    <p id="sem-treinos" hidden>Você ainda não tem treinos. Toque em “Editar”, aqui embaixo, para criar o primeiro.</p>
+    <div class="acoes"><a id="btn-continuar" class="botao principal inteiro" href="#/sessao" hidden></a></div>
+  </section>
+
+  <section id="tela-fazer" hidden>
+    <h1 id="fazer-nome"></h1>
+    <div id="fazer-exercicios" class="lista"></div>
+    <p id="fazer-vazio" hidden>Este treino está vazio. Adicione exercícios na aba “Editar”.</p>
     <div class="acoes">
-      <a id="btn-continuar" class="botao principal inteiro" href="#/sessao" hidden></a>
-      <button id="btn-novo-treino" class="principal">Novo treino</button>
-      <a class="botao" href="#/conta">Conta</a>
+      <button id="btn-comecar" class="principal"></button>
+      <button class="voltar">Voltar</button>
     </div>
+  </section>
+
+  <section id="tela-historico" class="com-abas" hidden>
+    <h1>Histórico</h1>
+    <div id="lista-historico"></div>
+    <p id="sem-historico" hidden>Os treinos que você encerrar aparecem aqui.</p>
+  </section>
+
+  <section id="tela-feito" hidden>
+    <h1 id="feito-nome"></h1>
+    <p id="feito-data"></p>
+    <div id="feito-exercicios" class="lista"></div>
+    <button id="btn-excluir-feito" class="perigo">Excluir do histórico</button>
+    <div class="acoes"><button class="voltar">Voltar</button></div>
+  </section>
+
+  <section id="tela-peso" class="com-abas" hidden>
+    <h1>Peso corporal</h1>
+    <form id="form-peso" novalidate>
+      <div><label for="peso-kg">Peso (kg)</label><input id="peso-kg" inputmode="decimal" autocomplete="off" maxlength="6" enterkeyhint="done"></div>
+      <div><label for="peso-data">Data</label><input id="peso-data" type="date"></div>
+      <button class="principal inteiro">Salvar peso</button>
+    </form>
+    <h2>Registros</h2>
+    <div id="lista-pesos" class="lista"></div>
+    <p id="sem-pesos" hidden>Nenhum peso registrado ainda.</p>
+  </section>
+
+  <section id="tela-editar" class="com-abas" hidden>
+    <h1>Editar treinos</h1>
+    <div id="lista-editar" class="lista"></div>
+    <p id="editar-vazio" hidden>Toque em “Novo treino” para criar o Treino A.</p>
+    <div class="acoes"><button id="btn-novo-treino" class="principal inteiro">Novo treino</button></div>
   </section>
 
   <section id="tela-conta" hidden>
@@ -52,10 +91,9 @@
     <h2>Exercícios</h2>
     <div id="lista-exercicios" class="lista"></div>
     <p id="sem-exercicios" hidden>Nenhum exercício ainda.</p>
-    <a id="btn-novo-exercicio" class="botao">+ Adicionar exercício</a>
     <button id="btn-excluir-treino" class="perigo">Excluir treino</button>
     <div class="acoes">
-      <button id="btn-comecar" class="principal">Começar treino</button>
+      <a id="btn-novo-exercicio" class="botao principal">Adicionar exercício</a>
       <button class="voltar">Voltar</button>
     </div>
   </section>
@@ -126,6 +164,12 @@
     </div>
   </section>
 </main>
+<nav id="abas" aria-label="Telas do app" hidden>
+  <a href="#/" data-tela="tela-inicio">Treinar</a>
+  <a href="#/historico" data-tela="tela-historico">Histórico</a>
+  <a href="#/peso" data-tela="tela-peso">Peso</a>
+  <a href="#/editar" data-tela="tela-editar">Editar</a>
+</nav>
 <div id="aviso" role="alert" hidden></div>
 <button id="btn-atualizar" class="principal" hidden>Nova versão: toque para atualizar</button>
 <script type="module" src="app.js"></script>

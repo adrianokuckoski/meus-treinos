@@ -9,6 +9,9 @@ export function criar(tag, propriedades = {}, ...filhos) {
 
 export function mostrar(tela) {
   for (const s of document.querySelectorAll("main > section")) s.hidden = s.id !== tela;
+  // As abas só aparecem nas telas principais
+  $("abas").hidden = !document.querySelector(`#abas [data-tela="${tela}"]`);
+  for (const a of document.querySelectorAll("#abas a")) a.ariaCurrent = a.dataset.tela === tela ? "page" : null;
 }
 
 let relogioAviso;
@@ -28,6 +31,12 @@ export function gravar(promessa) {
 
 export const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 export const numero = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+
+export function lerNumero(texto, inteiro) {
+  const n = Number(texto.trim().replace(",", "."));
+  if (!texto.trim() || !Number.isFinite(n) || n < 0 || n > 9999) return null;
+  return inteiro ? Math.round(n) : Math.round(n * 100) / 100;
+}
 
 // Compara nomes sem diferenciar maiúsculas, acentos e espaços repetidos
 export const chave = (texto) => texto.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase().replace(/\s+/g, " ");

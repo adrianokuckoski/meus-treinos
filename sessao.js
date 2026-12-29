@@ -1,7 +1,7 @@
 // Tela "na hora do treino": séries, última vez, recorde e descanso
 import { collection, doc, setDoc, deleteDoc, onSnapshot } from "./lib/firebase-firestore.js";
 import { auth, db } from "./firebase.js";
-import { $, criar, mostrar, avisar, gravar, plural, numero, relogio, chave } from "./comum.js";
+import { $, criar, mostrar, avisar, gravar, plural, numero, relogio, chave, lerNumero } from "./comum.js";
 
 export let sessoes = null; // null = ainda carregando
 export let sessao = null;  // treino em andamento
@@ -93,7 +93,7 @@ export function comecar(treino) {
 /* ---------- Última vez e recorde ---------- */
 
 // Junta o mesmo exercício de treinos diferentes pelo nome
-function historico(nome) {
+export function historico(nome) {
   const k = chave(nome);
   return sessoes.filter((s) => s.fim).flatMap((s) => {
     const series = s.exercicios.filter((ex) => chave(ex.nome) === k).flatMap((ex) => ex.series.filter((x) => x.feita));
@@ -123,12 +123,6 @@ function pedirCarga(i) {
 }
 
 /* ---------- Desenho ---------- */
-
-function lerNumero(texto, inteiro) {
-  const n = Number(texto.trim().replace(",", "."));
-  if (!texto.trim() || !Number.isFinite(n) || n < 0 || n > 9999) return null;
-  return inteiro ? Math.round(n) : Math.round(n * 100) / 100;
-}
 
 function campo(ex, i, nome, dica, rotulo) {
   const serie = ex.series[i], inteiro = nome === "reps";
@@ -272,8 +266,10 @@ function sair() {
   dispatchEvent(new HashChangeEvent("hashchange"));
 }
 
+export function apagarSessao(id) { gravar(deleteDoc(doc(colecao(), id))); }
+
 function descartar() {
-  gravar(deleteDoc(doc(colecao(), sessao.id)));
+  apagarSessao(sessao.id);
   sair();
 }
 
