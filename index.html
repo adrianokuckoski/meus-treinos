@@ -30,6 +30,7 @@
     <div id="lista-treinos" class="lista"></div>
     <p id="sem-treinos" hidden>Você ainda não tem treinos. Toque em “Novo treino” para criar o Treino A.</p>
     <div class="acoes">
+      <a id="btn-continuar" class="botao principal inteiro" href="#/sessao" hidden></a>
       <button id="btn-novo-treino" class="principal">Novo treino</button>
       <a class="botao" href="#/conta">Conta</a>
     </div>
@@ -51,9 +52,10 @@
     <h2>Exercícios</h2>
     <div id="lista-exercicios" class="lista"></div>
     <p id="sem-exercicios" hidden>Nenhum exercício ainda.</p>
+    <a id="btn-novo-exercicio" class="botao">+ Adicionar exercício</a>
     <button id="btn-excluir-treino" class="perigo">Excluir treino</button>
     <div class="acoes">
-      <a id="btn-novo-exercicio" class="botao principal">Adicionar exercício</a>
+      <button id="btn-comecar" class="principal">Começar treino</button>
       <button class="voltar">Voltar</button>
     </div>
   </section>
@@ -72,6 +74,39 @@
         <button type="button" class="voltar">Cancelar</button>
       </div>
     </form>
+  </section>
+
+  <section id="tela-sessao" hidden>
+    <div class="topo">
+      <button class="voltar" aria-label="Voltar">←</button>
+      <button id="btn-som"></button>
+      <button id="btn-encerrar">Encerrar</button>
+    </div>
+    <div class="ficha">
+      <p id="sessao-posicao"></p>
+      <h1 id="sessao-exercicio"></h1>
+      <p id="sessao-recorde" hidden></p>
+      <div class="serie cabecalho" aria-hidden="true"><b></b><span>Reps</span><i></i><span>Carga (kg)</span><span>Último treino</span><span></span></div>
+      <div id="series"></div>
+      <button id="btn-mais-serie">+ Série</button>
+      <details id="detalhes-historico">
+        <summary>Histórico do exercício</summary>
+        <div id="historico-exercicio"></div>
+      </details>
+    </div>
+    <button id="btn-descartar" class="perigo">Descartar treino</button>
+    <div class="acoes">
+      <div id="descanso" class="inteiro" hidden>
+        <div><span>Descanso</span><strong id="descanso-tempo" role="timer"></strong></div>
+        <button id="btn-menos-descanso" aria-label="Menos 15 segundos">−15</button>
+        <button id="btn-mais-descanso" aria-label="Mais 15 segundos">+15</button>
+        <button id="btn-pular-descanso">Pular</button>
+      </div>
+      <div class="inteiro resumo"><span id="sessao-treino"></span><span id="sessao-tempo"></span></div>
+      <div id="progresso" class="inteiro"></div>
+      <button id="btn-pular">Pular</button>
+      <button id="btn-completar" class="principal"></button>
+    </div>
   </section>
 </main>
 <div id="aviso" role="alert" hidden></div>

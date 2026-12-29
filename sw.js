@@ -1,9 +1,9 @@
 // Aumente VERSAO a cada mudança no app.
-const VERSAO = 2;
+const VERSAO = 3;
 const PREFIXO = "meus-treinos-";
 const CACHE = PREFIXO + VERSAO;
 const ARQUIVOS = [
-  "./", "style.css", "app.js", "firebase.js", "firebase-config.js", "manifest.webmanifest",
+  "./", "style.css", "app.js", "comum.js", "sessao.js", "firebase.js", "firebase-config.js", "manifest.webmanifest",
   "lib/firebase-app.js", "lib/firebase-auth.js", "lib/firebase-firestore.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png"
 ];

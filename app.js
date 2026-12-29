@@ -1,26 +1,8 @@
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "./lib/firebase-auth.js";
 import { collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp } from "./lib/firebase-firestore.js";
 import { auth, db } from "./firebase.js";
-
-const $ = (id) => document.getElementById(id);
-
-function criar(tag, propriedades = {}, ...filhos) {
-  const el = Object.assign(document.createElement(tag), propriedades);
-  el.append(...filhos);
-  return el;
-}
-
-function mostrar(tela) {
-  for (const s of document.querySelectorAll("main > section")) s.hidden = s.id !== tela;
-}
-
-let relogioAviso;
-function avisar(texto) {
-  $("aviso").textContent = texto;
-  $("aviso").hidden = false;
-  clearTimeout(relogioAviso);
-  relogioAviso = setTimeout(() => { $("aviso").hidden = true; }, 6000);
-}
+import { $, criar, mostrar, avisar, gravar, plural } from "./comum.js";
+import { sessoes, sessao, sessoesPendentes, observarSessoes, comecar, desenharSessao, salvarJa, soltarTela } from "./sessao.js";
 
 /* ---------- Login ---------- */
 
@@ -49,31 +31,29 @@ $("btn-entrar").onclick = async () => {
 };
 
 $("btn-sair").onclick = () => {
-  if (pendente && !confirm("Há mudanças que ainda não foram sincronizadas. Elas só serão enviadas quando você entrar de novo neste celular. Sair mesmo assim?")) return;
+  if ((pendenteTreinos || sessoesPendentes) && !confirm("Há mudanças que ainda não foram sincronizadas. Elas só serão enviadas quando você entrar de novo neste celular. Sair mesmo assim?")) return;
   signOut(auth);
 };
 
 /* ---------- Dados ---------- */
 
 let treinos = null; // null = ainda carregando
-let pendente = false;
+let pendenteTreinos = false;
 let erroDados = "";
 let pararTreinos;
+let pararSessoes;
 
 const colecao = () => collection(db, "usuarios", auth.currentUser.uid, "treinos");
 const acharTreino = (id) => treinos?.find((t) => t.id === id);
 
-// As gravações valem na hora no celular e sobem quando houver internet,
-// por isso o app não espera a resposta do servidor.
-function gravar(promessa) {
-  promessa.catch((e) => avisar(`Não foi possível salvar (${e.code || e.message}).`));
-}
 const mudarTreino = (id, campos) => gravar(updateDoc(doc(colecao(), id), { ...campos, atualizadoEm: serverTimestamp() }));
 
 onAuthStateChanged(auth, (usuario) => {
   pararTreinos?.();
+  pararSessoes?.();
+  pararTreinos = pararSessoes = null;
   treinos = null;
-  pendente = false;
+  pendenteTreinos = false;
   erroDados = "";
   if (!usuario) {
     clearTimeout(relogioNome);
@@ -84,17 +64,20 @@ onAuthStateChanged(auth, (usuario) => {
   $("conta").textContent = usuario.email;
   pararTreinos = onSnapshot(colecao(), { includeMetadataChanges: true }, (s) => {
     treinos = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.ordem - b.ordem);
-    pendente = s.metadata.hasPendingWrites;
+    pendenteTreinos = s.metadata.hasPendingWrites;
     desenhar();
-  }, (e) => {
-    erroDados = e.code === "permission-denied"
-      ? "Esta conta não tem acesso. Confira o e-mail nas regras do Firestore."
-      : `Não foi possível abrir seus treinos (${e.code}).`;
-    treinos ??= [];
-    desenhar();
-  });
+  }, falhou);
+  pararSessoes = observarSessoes(desenhar, falhou);
   navegar();
 });
+
+function falhou(e) {
+  erroDados = e.code === "permission-denied"
+    ? "Esta conta não tem acesso. Confira o e-mail nas regras do Firestore."
+    : `Não foi possível abrir seus treinos (${e.code}).`;
+  treinos ??= [];
+  desenhar();
+}
 
 /* ---------- Navegação (o botão voltar do Android funciona) ---------- */
 
@@ -103,6 +86,7 @@ let formAberto = ""; // evita apagar o que está sendo digitado quando chegam da
 
 function navegar() {
   salvarNome?.();
+  salvarJa();
   formAberto = "";
   scrollTo(0, 0);
   desenhar();
@@ -124,8 +108,17 @@ for (const b of document.querySelectorAll(".voltar")) b.onclick = voltar;
 function desenhar() {
   if (!auth.currentUser) return;
   const [pagina, id, sub, exId] = rota();
-  if (pagina === "conta") return mostrar("tela-conta");
-  if (!treinos) return mostrar("tela-carregando");
+  if (pagina === "conta") { soltarTela(); return mostrar("tela-conta"); }
+  if (!treinos || !sessoes) return mostrar("tela-carregando");
+  if (pagina === "sessao") {
+    if (!sessao) return irPara("#/");
+    if (formAberto !== "sessao") {
+      formAberto = "sessao";
+      desenharSessao();
+    }
+    return;
+  }
+  soltarTela();
   if (pagina === "treino") {
     const treino = acharTreino(id);
     if (treino && sub === "exercicio") {
@@ -141,15 +134,17 @@ function desenhar() {
 
 /* ---------- Início ---------- */
 
-const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
-
 function desenharInicio() {
+  const pendente = pendenteTreinos || sessoesPendentes;
   $("estado").textContent = erroDados || (!navigator.onLine
     ? (pendente ? "Sem internet. Suas mudanças estão guardadas no celular." : "Sem internet.")
     : (pendente ? "Sincronizando…" : "Tudo salvo."));
   $("estado").className = erroDados ? "erro" : "";
   $("sem-treinos").hidden = treinos.length > 0 || !!erroDados;
   $("btn-novo-treino").disabled = !!erroDados;
+  $("btn-continuar").hidden = !sessao;
+  $("btn-continuar").textContent = sessao ? `Continuar ${sessao.treinoNome}` : "";
+  $("btn-novo-treino").classList.toggle("principal", !treinos.length);
   $("lista-treinos").replaceChildren(...treinos.map((t) =>
     criar("a", { className: "cartao", href: `#/treino/${t.id}` },
       criar("strong", { textContent: t.nome }),
@@ -205,6 +200,7 @@ function desenharTreino(treino) {
   if (document.activeElement !== $("nome-treino") && !salvarNome) $("nome-treino").value = treino.nome;
   $("sem-exercicios").hidden = treino.exercicios.length > 0;
   $("btn-novo-exercicio").href = `#/treino/${treino.id}/exercicio/novo`;
+  $("btn-comecar").disabled = !treino.exercicios.length;
   $("lista-exercicios").replaceChildren(...treino.exercicios.map((ex, i) => {
     const linha = criar("div", { className: "linha" },
       criar("a", { className: "cartao", href: `#/treino/${treino.id}/exercicio/${ex.id}` },
@@ -225,6 +221,18 @@ function desenharTreino(treino) {
   }));
   mostrar("tela-treino");
 }
+
+$("btn-comecar").onclick = () => {
+  salvarNome?.();
+  const treino = acharTreino(rota()[1]);
+  if (!treino) return;
+  const nome = $("nome-treino").value.trim() || treino.nome;
+  if (sessao?.treinoId !== treino.id) {
+    if (sessao) return comecar(treino);
+    comecar({ ...treino, nome });
+  }
+  location.hash = "#/sessao";
+};
 
 $("btn-excluir-treino").onclick = () => {
   const treino = acharTreino(rota()[1]);

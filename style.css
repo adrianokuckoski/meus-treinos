@@ -37,7 +37,55 @@ form { flex:1; display:flex; flex-direction:column; }
 .ajuste button { width:68px; padding:0; font-size:1.8rem; }
 button.perigo { margin-top:28px; background:none; color:var(--erro); }
 /* Mantém os botões principais sempre ao alcance do polegar */
-#tela-inicio .acoes, #tela-treino .acoes, #tela-exercicio .acoes { position:sticky; bottom:0; padding-bottom:12px; background:linear-gradient(transparent,var(--fundo) 24px); }
+#tela-inicio .acoes, #tela-treino .acoes, #tela-exercicio .acoes, #tela-sessao .acoes { position:sticky; bottom:0; padding-bottom:12px; background:linear-gradient(transparent,var(--fundo) 24px); }
 #tela-inicio .acoes, #tela-treino .acoes { grid-template-columns:2fr 1fr; }
 #aviso, #btn-atualizar { position:fixed; z-index:2; left:16px; right:16px; max-width:30rem; margin:0 auto; top:max(16px,env(safe-area-inset-top)); }
 #aviso { padding:16px; border-radius:16px; background:var(--erro); color:#2b0700; }
+.inteiro { grid-column:1/-1; }
+#aviso.bom { background:var(--destaque); color:#142000; }
+#btn-novo-exercicio { margin-top:12px; }
+
+/* Na hora do treino */
+#tela-sessao { padding:max(16px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom)); }
+.topo { display:flex; gap:8px; margin-bottom:12px; }
+.topo button { min-height:52px; padding:8px 16px; font-size:1rem; }
+.topo .voltar { min-width:56px; font-size:1.4rem; }
+#btn-encerrar { margin-left:auto; }
+.ficha { padding:16px 8px 8px; border-radius:20px; background:var(--painel); text-align:center; }
+.ficha p { margin:0; font-size:1rem; }
+.ficha h1 { margin:2px 8px 8px; font-size:1.6rem; }
+.ficha #sessao-recorde { display:inline-block; padding:4px 14px; border-radius:99px; background:#f3df5a; color:#221d00; font-weight:700; }
+.serie { display:grid; grid-template-columns:20px minmax(0,1fr) 12px minmax(0,1.1fr) minmax(0,1.25fr) 52px; align-items:center; gap:5px; padding:5px 4px; border-radius:16px; }
+.serie:nth-child(odd):not(.cabecalho) { background:#232c29; }
+.serie i { color:var(--suave); font-style:normal; }
+.serie input { min-height:56px; padding:4px; text-align:center; background:var(--fundo); }
+.serie input::placeholder { color:#87938e; font-weight:400; }
+.serie .ultima { min-height:56px; padding:0; background:none; color:var(--suave); font-size:.88rem; font-weight:400; }
+.serie button.ultima { text-decoration:underline; text-underline-offset:4px; }
+.serie span.ultima { display:grid; place-items:center; }
+.serie .check { width:36px; height:36px; min-height:0; margin:auto; padding:0; position:relative; border:3px solid #87938e; border-radius:50%; background:none; }
+.serie .check::after { content:""; position:absolute; inset:-13px -10px; }
+.serie.feita .check { background:var(--destaque); border-color:var(--destaque); color:#142000; }
+.serie.feita input { border-color:var(--destaque); }
+.cabecalho { margin-top:12px; padding-block:0; color:var(--suave); font-size:.9rem; }
+#btn-mais-serie { min-height:52px; margin-top:4px; background:none; color:var(--suave); font-size:1rem; }
+details { border-top:1px solid #3a4642; }
+summary { padding:16px; font-weight:600; }
+#historico-exercicio { padding:0 8px 12px; text-align:left; }
+#historico-exercicio p { padding:6px 0; }
+#historico-exercicio strong { color:var(--texto); }
+#tela-sessao .acoes { grid-template-columns:1fr 2fr; gap:8px; }
+.resumo { display:flex; justify-content:space-between; gap:12px; font-weight:700; }
+.resumo span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#sessao-tempo, #descanso-tempo { font-variant-numeric:tabular-nums; }
+#progresso { display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; }
+#progresso button { flex:1 0 40px; min-height:44px; padding:0 2px; background:none; border-radius:8px; }
+#progresso button::before { content:""; display:block; height:8px; border-radius:8px; background:#53605b; }
+#progresso button.completo::before { background:var(--destaque); }
+#progresso button.pulado::before { background:var(--erro); }
+#progresso button[aria-current]::before { outline:2px solid var(--texto); outline-offset:3px; }
+#descanso { display:flex; align-items:center; gap:6px; padding:8px 8px 8px 16px; border-radius:16px; background:#33402a; }
+#descanso > div { flex:1; }
+#descanso span { display:block; font-size:.9rem; color:var(--suave); }
+#descanso strong { font-size:2rem; line-height:1; }
+#descanso button { min-width:60px; min-height:56px; padding:0 10px; font-size:1rem; background:var(--fundo); }
