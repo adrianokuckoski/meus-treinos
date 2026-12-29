@@ -40,10 +40,10 @@ function marcas(min, max) {
 
 const data = (ms, opcoes) => new Date(ms).toLocaleDateString("pt-BR", opcoes);
 
-// formatoRelativo: usado quando os valores são variações; o zero fica sempre visível
+// formatoRelativo: usado quando os valores são % do primeiro; a linha dos 100% fica sempre visível
 export function grafico(pontos, unidade, descricao, formatoRelativo) {
   const rotulo = formatoRelativo ?? numero, completo = formatoRelativo ?? ((v) => `${numero(v)} ${unidade}`);
-  const L = 340, A = 200, ys = [...pontos.map((p) => p.y), ...(formatoRelativo ? [0] : [])], eixo = marcas(Math.min(...ys), Math.max(...ys));
+  const L = 340, A = 200, ys = [...pontos.map((p) => p.y), ...(formatoRelativo ? [100] : [])], eixo = marcas(Math.min(...ys), Math.max(...ys));
   const caixa = { esq: 44, dir: L - 12, topo: 12, base: A - 28, min: eixo[0], max: eixo.at(-1) };
   const e = escalas(pontos, caixa), primeiro = pontos[0], ultimo = pontos.at(-1);
   const leitura = criar("p", { className: "leitura" });
@@ -56,10 +56,11 @@ export function grafico(pontos, unidade, descricao, formatoRelativo) {
   const texto = (x, y, ancora, t) => svg("text", { x, y, "text-anchor": ancora }, t);
   const desenho = svg("svg", { viewBox: `0 0 ${L} ${A}`, class: "grafico", role: "img", "aria-label": descricao },
     ...eixo.flatMap((v) => [
-      svg("line", { x1: caixa.esq, x2: caixa.dir, y1: e.y(v), y2: e.y(v), class: formatoRelativo && v === 0 ? "grade zero" : "grade" }),
+      svg("line", { x1: caixa.esq, x2: caixa.dir, y1: e.y(v), y2: e.y(v), class: "grade" }),
       texto(caixa.esq - 8, e.y(v) + 4, "end", rotulo(v))]),
     ...(varios ? [texto(caixa.esq, A - 6, "start", data(primeiro.x, formato)), texto(caixa.dir, A - 6, "end", data(ultimo.x, formato))]
       : [texto(e.x(primeiro.x), A - 6, "middle", data(primeiro.x, formato))]),
+    ...(formatoRelativo ? [svg("line", { x1: caixa.esq, x2: caixa.dir, y1: e.y(100), y2: e.y(100), class: "grade base" })] : []),
     guia,
     svg("path", { d: caminho(pontos, e), class: "linha-grafico" }),
     ...(pontos.length <= 25 ? pontos.map((p) => svg("circle", { cx: e.x(p.x), cy: e.y(p.y), r: 4, class: "ponto" })) : []),

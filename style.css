@@ -141,4 +141,4 @@ section.com-abas .acoes { bottom:calc(73px + env(safe-area-inset-bottom)); }
 .controles .filtros button { min-height:48px; padding:8px 10px; font-size:.92rem; }
 #evolucao-escala button { min-width:44px; }
 #evolucao-escala button[aria-pressed="false"] { background:none; color:var(--suave); }
-.grade.zero { stroke:var(--suave); stroke-dasharray:4 4; }
+.grade.base { stroke:var(--suave); stroke-dasharray:4 4; }

@@ -1,5 +1,5 @@
 // Aumente VERSAO a cada mudança no app.
-const VERSAO = 8;
+const VERSAO = 9;
 const PREFIXO = "meus-treinos-";
 const CACHE = PREFIXO + VERSAO;
 const ARQUIVOS = [
